@@ -1,0 +1,124 @@
+// ─────────────────────────────────────────────────────────────
+//  Starbucks App — CD Pipeline
+//  Triggered automatically after CI pipeline succeeds.
+//  Stages: Pull → Stop → Deploy → Verify
+// ─────────────────────────────────────────────────────────────
+
+pipeline {
+
+    agent any
+
+    // ── Environment variables ──────────────────────────────
+    environment {
+        DOCKER_HUB_USER     = 'your-dockerhub-username'
+        IMAGE_NAME          = 'starbucks-app'
+        FULL_IMAGE          = "${DOCKER_HUB_USER}/${IMAGE_NAME}"
+        CONTAINER_NAME      = 'starbucks-app'
+        HOST_PORT           = '3000'
+        CONTAINER_PORT      = '3000'
+        DOCKER_CREDENTIALS  = 'dockerhub-credentials'
+    }
+
+    options {
+        timestamps()
+        timeout(time: 10, unit: 'MINUTES')
+    }
+
+    stages {
+
+        // ── Stage 1: Pull latest image from Docker Hub ─────
+        stage('Pull Latest Image') {
+            steps {
+                echo "⬇ Pulling ${FULL_IMAGE}:latest from Docker Hub..."
+                withCredentials([usernamePassword(
+                    credentialsId: "${DOCKER_CREDENTIALS}",
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh '''
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                        docker pull ${FULL_IMAGE}:latest
+                        docker logout
+                    '''
+                }
+            }
+        }
+
+        // ── Stage 2: Stop & remove existing container ──────
+        stage('Stop Existing Container') {
+            steps {
+                echo "⏹ Stopping existing container '${CONTAINER_NAME}' (if running)..."
+                sh '''
+                    # Stop gracefully — don't fail if container doesn't exist
+                    docker stop ${CONTAINER_NAME} 2>/dev/null || echo "No container to stop"
+                    docker rm   ${CONTAINER_NAME} 2>/dev/null || echo "No container to remove"
+                '''
+            }
+        }
+
+        // ── Stage 3: Deploy updated container ─────────────
+        stage('Deploy') {
+            steps {
+                echo "🚀 Deploying ${FULL_IMAGE}:latest on port ${HOST_PORT}..."
+                sh '''
+                    docker run -d \
+                        --name ${CONTAINER_NAME} \
+                        --restart always \
+                        -p ${HOST_PORT}:${CONTAINER_PORT} \
+                        -e NODE_ENV=production \
+                        -e APP_VERSION=$(docker inspect --format='{{index .Config.Labels "build_number"}}' ${FULL_IMAGE}:latest 2>/dev/null || echo "latest") \
+                        ${FULL_IMAGE}:latest
+
+                    echo "Container started:"
+                    docker ps | grep ${CONTAINER_NAME}
+                '''
+            }
+        }
+
+        // ── Stage 4: Health check to verify deployment ─────
+        stage('Health Check') {
+            steps {
+                echo '🏥 Waiting for app to start, then checking health...'
+                sh '''
+                    # Give the container 10 seconds to boot
+                    sleep 10
+
+                    # Hit the /health endpoint — fail the pipeline if it doesn't respond 200
+                    HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:${HOST_PORT}/health)
+
+                    if [ "$HTTP_STATUS" = "200" ]; then
+                        echo "✅ Health check passed (HTTP $HTTP_STATUS)"
+                        curl -s http://localhost:${HOST_PORT}/health | python3 -m json.tool || true
+                    else
+                        echo "❌ Health check FAILED (HTTP $HTTP_STATUS)"
+                        docker logs ${CONTAINER_NAME}
+                        exit 1
+                    fi
+                '''
+            }
+        }
+    }
+
+    // ── Post-build actions ─────────────────────────────────
+    post {
+        success {
+            echo """
+            ✅ CD Pipeline PASSED — App is live!
+            ─────────────────────────────────────
+            Container : ${CONTAINER_NAME}
+            Port      : ${HOST_PORT}
+            URL       : http://<your-server-ip>:${HOST_PORT}
+            Health    : http://<your-server-ip>:${HOST_PORT}/health
+            ─────────────────────────────────────
+            """
+        }
+        failure {
+            echo '❌ CD Pipeline FAILED — rolling back...'
+            // Optional rollback: restart previous container
+            sh '''
+                docker stop ${CONTAINER_NAME} 2>/dev/null || true
+                docker rm   ${CONTAINER_NAME} 2>/dev/null || true
+            '''
+        }
+    }
+}

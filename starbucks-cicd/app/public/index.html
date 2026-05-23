@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Starbucks — Order Online</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #00704A;
+    --green-light: #1E3932;
+    --green-pale: #D4E9E2;
+    --gold: #CBA258;
+    --text: #1e3932;
+    --gray: #f7f7f7;
+  }
+
+  body { font-family: 'Lato', sans-serif; background: #fff; color: var(--text); }
+
+  /* NAV */
+  nav {
+    background: var(--green);
+    padding: 0 32px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+  }
+
+  .logo svg { width: 38px; height: 38px; }
+
+  nav ul { list-style: none; display: flex; gap: 24px; }
+  nav ul a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 14px; font-weight: 700; transition: color .2s; }
+  nav ul a:hover { color: #fff; }
+
+  /* HERO */
+  .hero {
+    background: var(--green-light);
+    color: #fff;
+    padding: 72px 32px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0,112,74,0.5) 0%, transparent 70%);
+  }
+
+  .hero-inner { position: relative; max-width: 600px; margin: 0 auto; }
+
+  .hero-eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 12px;
+  }
+
+  .hero h1 { font-size: 48px; font-weight: 900; line-height: 1.1; margin-bottom: 16px; }
+
+  .hero p { font-size: 16px; color: rgba(255,255,255,0.7); margin-bottom: 28px; }
+
+  .btn {
+    display: inline-block;
+    padding: 14px 32px;
+    border-radius: 50px;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    border: none;
+    transition: transform .15s, opacity .15s;
+  }
+
+  .btn:hover { transform: scale(1.03); }
+  .btn:active { transform: scale(0.98); }
+
+  .btn-primary { background: #fff; color: var(--green); }
+  .btn-outline { background: transparent; color: #fff; border: 2px solid rgba(255,255,255,0.5); margin-left: 12px; }
+
+  /* MENU */
+  .menu-section { padding: 60px 32px; max-width: 1100px; margin: 0 auto; }
+
+  .section-title {
+    font-size: 28px;
+    font-weight: 900;
+    margin-bottom: 8px;
+  }
+
+  .section-subtitle { color: #666; font-size: 15px; margin-bottom: 36px; }
+
+  .category-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 32px;
+  }
+
+  .tab {
+    padding: 8px 18px;
+    border-radius: 50px;
+    border: 1.5px solid #ddd;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .15s;
+    color: #555;
+  }
+
+  .tab:hover, .tab.active { background: var(--green); color: #fff; border-color: var(--green); }
+
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 20px;
+  }
+
+  .menu-card {
+    border: 1px solid #eee;
+    border-radius: 16px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: box-shadow .2s, transform .2s;
+    background: #fff;
+  }
+
+  .menu-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.1); transform: translateY(-3px); }
+
+  .menu-card-img {
+    background: var(--green-pale);
+    height: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 52px;
+  }
+
+  .menu-card-body { padding: 14px 16px; }
+
+  .menu-card-category { font-size: 11px; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+  .menu-card-name { font-size: 15px; font-weight: 900; margin-bottom: 4px; }
+  .menu-card-desc { font-size: 12px; color: #888; margin-bottom: 10px; line-height: 1.4; }
+
+  .menu-card-footer { display: flex; justify-content: space-between; align-items: center; }
+  .menu-card-price { font-size: 16px; font-weight: 900; color: var(--green); }
+  .menu-card-cal { font-size: 11px; color: #aaa; }
+
+  .add-btn {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--green);
+    color: #fff;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .2s;
+  }
+
+  .add-btn:hover { background: var(--green-light); }
+
+  /* ORDER FORM */
+  .order-section {
+    background: var(--gray);
+    padding: 60px 32px;
+  }
+
+  .order-inner { max-width: 560px; margin: 0 auto; }
+
+  .order-inner .section-title { text-align: center; }
+  .order-inner .section-subtitle { text-align: center; }
+
+  .form-group { margin-bottom: 20px; }
+
+  label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #333; }
+
+  input, textarea {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1.5px solid #ddd;
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: 'Lato', sans-serif;
+    transition: border .2s;
+    background: #fff;
+  }
+
+  input:focus, textarea:focus { outline: none; border-color: var(--green); }
+
+  .cart-display {
+    background: #fff;
+    border: 1.5px solid #eee;
+    border-radius: 12px;
+    padding: 16px;
+    min-height: 60px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    color: #888;
+  }
+
+  .cart-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid #f0f0f0;
+    color: #333;
+    font-size: 14px;
+  }
+
+  .cart-item:last-child { border-bottom: none; }
+
+  .order-response {
+    margin-top: 20px;
+    padding: 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    display: none;
+  }
+
+  .order-response.success { background: var(--green-pale); color: var(--green); border: 1px solid #a5d6c0; display: block; }
+  .order-response.error { background: #fdecea; color: #c62828; display: block; }
+
+  /* FOOTER */
+  footer {
+    background: var(--green-light);
+    color: rgba(255,255,255,0.6);
+    text-align: center;
+    padding: 32px;
+    font-size: 13px;
+  }
+
+  footer span { color: #fff; }
+
+  /* VERSION badge */
+  .version-badge {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    background: rgba(0,0,0,0.7);
+    color: #4ade80;
+    font-size: 11px;
+    font-family: monospace;
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">
+    <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="40" cy="40" r="38" fill="#00704A" stroke="white" stroke-width="2"/>
+      <text x="40" y="52" text-anchor="middle" font-size="36" fill="white">☕</text>
+    </svg>
+    Starbucks
+  </div>
+  <ul>
+    <li><a href="#menu">Menu</a></li>
+    <li><a href="#order">Order</a></li>
+    <li><a href="/health">Status</a></li>
+  </ul>
+</nav>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">Order online · Pick up in store</div>
+    <h1>Start your morning right ☕</h1>
+    <p>Handcrafted beverages made just for you. Order ahead and skip the line.</p>
+    <a class="btn btn-primary" href="#menu">Browse Menu</a>
+    <a class="btn btn-outline" href="#order">Place Order</a>
+  </div>
+</div>
+
+<div class="menu-section" id="menu">
+  <div class="section-title">Our Menu</div>
+  <div class="section-subtitle">Tap any item to add it to your order</div>
+
+  <div class="category-tabs">
+    <button class="tab active" onclick="filterMenu('all', this)">All</button>
+    <button class="tab" onclick="filterMenu('Hot Coffee', this)">Hot Coffee</button>
+    <button class="tab" onclick="filterMenu('Cold Coffee', this)">Cold Coffee</button>
+    <button class="tab" onclick="filterMenu('Frappuccino', this)">Frappuccino</button>
+    <button class="tab" onclick="filterMenu('Tea', this)">Tea</button>
+    <button class="tab" onclick="filterMenu('Bakery', this)">Bakery</button>
+  </div>
+
+  <div class="menu-grid" id="menu-grid">
+    <div style="grid-column:1/-1;text-align:center;color:#aaa;padding:40px">Loading menu...</div>
+  </div>
+</div>
+
+<div class="order-section" id="order">
+  <div class="order-inner">
+    <div class="section-title">Place Your Order</div>
+    <div class="section-subtitle" style="margin-bottom:32px">Add items from the menu above, then submit below</div>
+
+    <div class="form-group">
+      <label>Your Name</label>
+      <input type="text" id="customer-name" placeholder="e.g. Alex" />
+    </div>
+
+    <div class="form-group">
+      <label>Your Cart</label>
+      <div class="cart-display" id="cart-display">
+        <span style="color:#aaa">No items yet — browse the menu above and tap + to add</span>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" style="width:100%;background:var(--green);color:#fff;padding:16px" onclick="placeOrder()">
+      Place Order →
+    </button>
+
+    <div class="order-response" id="order-response"></div>
+  </div>
+</div>
+
+<footer>
+  Built with Node.js · Deployed via <span>Jenkins CI/CD</span> · Containerized with <span>Docker</span>
+</footer>
+
+<div class="version-badge" id="ver-badge">v1.0.0</div>
+
+<script>
+const EMOJI_MAP = {
+  'Hot Coffee': '☕',
+  'Cold Coffee': '🧊',
+  'Frappuccino': '🥤',
+  'Tea': '🍵',
+  'Bakery': '🥐'
+};
+
+let allItems = [];
+let cart = [];
+
+async function loadMenu() {
+  try {
+    const res = await fetch('/menu');
+    allItems = await res.json();
+    renderMenu(allItems);
+  } catch(e) {
+    document.getElementById('menu-grid').innerHTML = '<div style="color:red;padding:20px">Failed to load menu</div>';
+  }
+}
+
+function renderMenu(items) {
+  const grid = document.getElementById('menu-grid');
+  if (!items.length) {
+    grid.innerHTML = '<div style="color:#aaa;padding:40px;grid-column:1/-1;text-align:center">No items in this category</div>';
+    return;
+  }
+  grid.innerHTML = items.map(item => `
+    <div class="menu-card">
+      <div class="menu-card-img">${EMOJI_MAP[item.category] || '☕'}</div>
+      <div class="menu-card-body">
+        <div class="menu-card-category">${item.category}</div>
+        <div class="menu-card-name">${item.name}</div>
+        <div class="menu-card-desc">${item.description}</div>
+        <div class="menu-card-footer">
+          <div>
+            <div class="menu-card-price">$${item.price.toFixed(2)}</div>
+            <div class="menu-card-cal">${item.calories} cal</div>
+          </div>
+          <button class="add-btn" onclick="addToCart(${item.id}, '${item.name}', ${item.price})" title="Add to order">+</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterMenu(category, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  if (category === 'all') renderMenu(allItems);
+  else renderMenu(allItems.filter(i => i.category === category));
+}
+
+function addToCart(id, name, price) {
+  const existing = cart.find(c => c.id === id);
+  if (existing) existing.qty++;
+  else cart.push({ id, name, price, qty: 1 });
+  updateCartDisplay();
+  document.getElementById('order').scrollIntoView({ behavior: 'smooth' });
+}
+
+function updateCartDisplay() {
+  const display = document.getElementById('cart-display');
+  if (!cart.length) {
+    display.innerHTML = '<span style="color:#aaa">No items yet — browse the menu above and tap + to add</span>';
+    return;
+  }
+  display.innerHTML = cart.map(item => `
+    <div class="cart-item">
+      <span>${item.qty}× ${item.name}</span>
+      <span>$${(item.price * item.qty).toFixed(2)}</span>
+    </div>
+  `).join('') + `
+    <div class="cart-item" style="font-weight:700;color:var(--green)">
+      <span>Total</span>
+      <span>$${cart.reduce((s,i) => s + i.price*i.qty, 0).toFixed(2)}</span>
+    </div>`;
+}
+
+async function placeOrder() {
+  const name = document.getElementById('customer-name').value.trim();
+  const resp = document.getElementById('order-response');
+
+  if (!name) { showResp('Please enter your name.', false); return; }
+  if (!cart.length) { showResp('Please add at least one item to your order.', false); return; }
+
+  try {
+    const res = await fetch('/order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, items: cart })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      showResp(`✅ ${data.message} — Ready in ~5 mins!`, true);
+      cart = [];
+      updateCartDisplay();
+      document.getElementById('customer-name').value = '';
+    } else {
+      showResp(data.error, false);
+    }
+  } catch(e) {
+    showResp('Network error. Please try again.', false);
+  }
+}
+
+function showResp(msg, success) {
+  const el = document.getElementById('order-response');
+  el.textContent = msg;
+  el.className = `order-response ${success ? 'success' : 'error'}`;
+}
+
+// Load version from health endpoint
+fetch('/health').then(r => r.json()).then(d => {
+  document.getElementById('ver-badge').textContent = 'v' + d.version;
+}).catch(() => {});
+
+loadMenu();
+</script>
+
+</body>
+</html>

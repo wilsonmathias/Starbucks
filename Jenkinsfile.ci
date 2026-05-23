@@ -1,0 +1,149 @@
+// ─────────────────────────────────────────────────────────────
+//  Starbucks App — CI Pipeline
+//  Triggers on every GitHub push.
+//  Stages: Cleanup → Checkout → Install → Test → Build → Push
+// ─────────────────────────────────────────────────────────────
+
+pipeline {
+
+    // Run on any available Jenkins agent
+    agent any
+
+    // ── Environment variables ──────────────────────────────
+    environment {
+        // Your Docker Hub username (set this to your actual username)
+        DOCKER_HUB_USER     = 'your-dockerhub-username'
+        IMAGE_NAME          = 'starbucks-app'
+        IMAGE_TAG           = "v${BUILD_NUMBER}"           // e.g. v42
+        FULL_IMAGE          = "${DOCKER_HUB_USER}/${IMAGE_NAME}"
+
+        // Jenkins credential ID for Docker Hub (set up in Jenkins → Credentials)
+        DOCKER_CREDENTIALS  = 'dockerhub-credentials'
+    }
+
+    // ── Tool versions configured in Jenkins → Global Tools ─
+    tools {
+        nodejs 'NodeJS-16'      // Name must match what you configured in Jenkins
+    }
+
+    // ── Pipeline options ───────────────────────────────────
+    options {
+        timestamps()                      // Timestamp every log line
+        timeout(time: 20, unit: 'MINUTES') // Fail if CI takes > 20 min
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+    }
+
+    stages {
+
+        // ── Stage 1: Clean workspace ───────────────────────
+        stage('Workspace Cleanup') {
+            steps {
+                echo '🧹 Cleaning workspace...'
+                cleanWs()
+            }
+        }
+
+        // ── Stage 2: Checkout source from GitHub ──────────
+        stage('Checkout') {
+            steps {
+                echo '⬇ Checking out source code from GitHub...'
+                checkout scm
+                // Print commit info for traceability
+                sh 'git log --oneline -5'
+            }
+        }
+
+        // ── Stage 3: Install Node.js dependencies ─────────
+        stage('Install Dependencies') {
+            steps {
+                dir('app') {
+                    echo '📦 Installing Node.js dependencies...'
+                    sh '''
+                        node --version
+                        npm --version
+                        npm install
+                    '''
+                }
+            }
+        }
+
+        // ── Stage 4: Run tests ─────────────────────────────
+        stage('Test') {
+            steps {
+                dir('app') {
+                    echo '🧪 Running tests...'
+                    sh 'npm test'
+                }
+            }
+        }
+
+        // ── Stage 5: Build Docker image ────────────────────
+        stage('Docker Build') {
+            steps {
+                dir('app') {
+                    echo "🔨 Building Docker image: ${FULL_IMAGE}:${IMAGE_TAG}"
+                    sh '''
+                        docker build \
+                            --build-arg BUILD_NUMBER=${BUILD_NUMBER} \
+                            -t ${FULL_IMAGE}:${IMAGE_TAG} \
+                            -t ${FULL_IMAGE}:latest \
+                            .
+                    '''
+                    sh "docker images | grep ${IMAGE_NAME}"
+                }
+            }
+        }
+
+        // ── Stage 6: Push to Docker Hub ────────────────────
+        stage('Push to Docker Hub') {
+            steps {
+                echo '🚀 Pushing image to Docker Hub...'
+                withCredentials([usernamePassword(
+                    credentialsId: "${DOCKER_CREDENTIALS}",
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh '''
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                        docker push ${FULL_IMAGE}:${IMAGE_TAG}
+                        docker push ${FULL_IMAGE}:latest
+                        docker logout
+                    '''
+                }
+            }
+        }
+
+        // ── Stage 7: Clean up local images ─────────────────
+        stage('Cleanup Local Images') {
+            steps {
+                echo '🗑 Removing local Docker images to free disk space...'
+                sh '''
+                    docker rmi ${FULL_IMAGE}:${IMAGE_TAG} || true
+                    docker rmi ${FULL_IMAGE}:latest || true
+                '''
+            }
+        }
+    }
+
+    // ── Post-build actions ─────────────────────────────────
+    post {
+        success {
+            echo """
+            ✅ CI Pipeline PASSED
+            ─────────────────────────────
+            Build   : #${BUILD_NUMBER}
+            Image   : ${FULL_IMAGE}:${IMAGE_TAG}
+            Pushed  : Docker Hub
+            ─────────────────────────────
+            CD pipeline will now deploy the image.
+            """
+        }
+        failure {
+            echo '❌ CI Pipeline FAILED — check logs above for errors.'
+        }
+        always {
+            // Archive test results or reports if you add them later
+            echo 'Pipeline finished.'
+        }
+    }
+}
